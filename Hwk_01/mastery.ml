@@ -44,5 +44,5 @@ let rec max_int_string_pairs (pairs : (string * int) list) : (string * int) list
         | [] -> [(x, y)]
         | (_, max_y)::_ ->
             if y > max_y then [(x, y)]
-            else if y = max_y then (x,y) :: xs_max
+            else if y = max_y then xs_max @ [(x, y)]
             else xs_max
