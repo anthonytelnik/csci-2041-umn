@@ -34,7 +34,7 @@ let rec product_of_primes (nums : int list) : int =
         else
             product_of_primes xs
 
-let rec max_int_string_pairs (pairs (string * int) list) : (string * int) list =
+let rec max_int_string_pairs (pairs : (string * int) list) : (string * int) list =
     match pairs with
     | [] -> raise (Failure "invalid input to max_int_string_pairs")
     | [x] -> [x]
@@ -44,5 +44,5 @@ let rec max_int_string_pairs (pairs (string * int) list) : (string * int) list =
         | [] -> [(x, y)]
         | (_, max_y)::_ ->
             if y > max_y then [(x, y)]
-            else if y = max_y then (s, v) :: xs_max
-            else max_y
+            else if y = max_y then (x,y) :: xs_max
+            else xs_max
