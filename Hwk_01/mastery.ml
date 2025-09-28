@@ -29,7 +29,7 @@ let rec product_of_primes (nums : int list) : int =
     match nums with
     | [] -> 1
     | x::xs ->
-        if is_prime x then
+        if is_prime_faster x then
             x * product_of_primes xs
         else
             product_of_primes xs

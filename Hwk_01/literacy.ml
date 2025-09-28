@@ -26,10 +26,10 @@ let is_prime (n : int) : bool =
     in
     check_divisor 2
 
-let rec is_digits (nums: int list) : int list =
+let rec last_digits (nums: int list) : int list =
   match nums with
   | [] -> []
-  | x::xs -> (abs x mod 10) :: is_digits xs
+  | x::xs -> (abs x mod 10) :: last_digits xs
 
 let rec all_primes (nums: int list) : int list =
   match nums with
