@@ -76,14 +76,16 @@ let read_file_result (filename : string) : string list result =
 
 let normalize (line : string) : string =
   let chars = chars_of_string line in
-  let cleaned =
-    List.filter
-      (fun c -> not (is_elem c ['.'; '!'; '?'; ','; ';'; ':'; '-';]))
+  let replaced =
+    List.map
+      (fun c ->
+        if is_elem c ['.'; '!'; '?'; ','; ';'; ':'; '-'] then ' '
+        else c
+      )
       chars
   in
-  String.lowercase_ascii (string_of_chars cleaned)
+  String.lowercase_ascii (string_of_chars replaced)
   |> String.trim
-
 
 let split_words (line : string) : string list =
   let chars = chars_of_string line in
@@ -93,6 +95,7 @@ let split_words (line : string) : string list =
 
 let group_stanzas (lines : string list) : string list list =
   split_by (=) lines [""]
+  |> List.filter (fun s -> s <> [])
 
 let stanza_to_words (stanza : string list) : string list =
   List.concat (List.map split_words stanza)
@@ -104,45 +107,51 @@ let validate_line_count (stanzas : string list list)
   else Error (IncorrectNumLines (length all_lines))
 
 
+let check_stanza si stanza =
+  let base = si * 6 + 1 in
+  match stanza with
+  | [l1; l2; l3; l4; l5; l6] ->
+      let w1 = split_words l1 in
+      let w2 = split_words l2 in
+      let w3 = split_words l3 in
+      let w4 = split_words l4 in
+      let w5 = split_words l5 in
+      let w6 = split_words l6 in
+
+      let errors = [] in
+      let errors = if w1 <> w2 then (base, base+1) :: errors else errors in
+      let errors = if w3 <> w4 then (base+2, base+3) :: errors else errors in
+      let bank_a = w1 @ w3 |> List.sort compare in
+      let bank_b = w2 @ w4 |> List.sort compare in
+      let words_5_6 = w5 @ w6 |> List.sort compare in
+      
+      let valid = (words_5_6 = bank_a) || (words_5_6 = bank_b) in
+
+      let errors =
+        if not valid then (base+4, base+5) :: errors else errors
+      in
+
+      errors
+
+  | _ ->
+      List.init (length stanza) (fun i -> (base+i, base+i))
+
+
 let check_repetition (stanzas : string list list) : (int * int) list result =
-  let equal_lists a b =
-    let sa = List.sort String.compare a in
-    let sb = List.sort String.compare b in
-    sa = sb
-  in
+  match stanzas with
+  | s1 :: s2 :: s3 :: _ ->
+      let errs =
+        List.concat [
+          check_stanza 0 s1;
+          check_stanza 1 s2;
+          check_stanza 2 s3;
+        ]
+      in
+      if errs = [] then Result []
+      else Error (IncorrectLines errs)
 
-  let check_stanza si stanza =
-    let base = si * 6 + 1 in
-    let line_count = length stanza in
-    
-    if line_count <> 6 then
-      List.init line_count (fun i -> (base + i, base + i))
-    else
-      match stanza with
-      | [line1; line2; line3; line4; line5; line6] ->
-          let words1 = split_words line1 in
-          let words2 = split_words line2 in
-          let words3 = split_words line3 in
-          let words4 = split_words line4 in
-          let words5 = split_words line5 in
-          let words6 = split_words line6 in
-          
-          let errors = [] in
-          let errors = if words1 <> words2 then (base, base + 1) :: errors else errors in
-          let errors = if words3 <> words4 then (base + 2, base + 3) :: errors else errors in
-          
-          let words_1_4 = words1 @ words2 @ words3 @ words4 in
-          let words_5_6 = words5 @ words6 in
-          let errors = if not (equal_lists words_1_4 words_5_6) 
-                      then (base + 4, base + 5) :: errors else errors in
-          
-          errors
-      | _ -> List.init line_count (fun i -> (base + i, base + i))
-  in
-
-  let all_errors = List.mapi check_stanza stanzas |> List.concat in
-  if all_errors = [] then Result []
-  else Error (IncorrectLines all_errors)
+  | _ ->
+      Error (IncorrectNumLines (length (List.concat stanzas)))
 
 let combine_stanzas (stanzas : string list list) : string list =
   match stanzas with
