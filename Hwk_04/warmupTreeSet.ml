@@ -1,11 +1,11 @@
-module TreeSetM : SetS = struct
+module TreeSetM : Sets.SetS = struct
   type 'a t =
     | Empty
     | Fork of 'a t * 'a * 'a t
 
   let empty : 'a t = Empty
 
-  let rec elem y t =
+  let rec elem (y : 'a) (t : 'a t) : bool =
     match t with
     | Empty -> false
     | Fork (left, x, right) ->
@@ -13,7 +13,7 @@ module TreeSetM : SetS = struct
         else if y < x then elem y left
         else elem y right
 
-  let rec insert y t =
+  let rec insert (y : 'a) (t : 'a t) : 'a t =
     match t with
     | Empty -> Fork (Empty, y, Empty)
     | Fork (left, x, right) ->
