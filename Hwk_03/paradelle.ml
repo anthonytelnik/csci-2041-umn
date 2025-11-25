@@ -107,7 +107,7 @@ let validate_line_count (stanzas : string list list)
   else Error (IncorrectNumLines (length all_lines))
 
 
-let check_stanza si stanza =
+let check_stanza (si : int) (stanza : string list) : (int * int) list =
   let base = si * 6 + 1 in
   match stanza with
   | [l1; l2; l3; l4; l5; l6] ->
