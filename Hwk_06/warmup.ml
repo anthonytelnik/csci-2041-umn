@@ -40,9 +40,18 @@ exception UnboundVariable of string
 exception IncorrectType of string
 
 
+let rec lookup (n : string) (env : environment) : value =
+  match env with
+  | [] -> raise (UnboundVariable n)
+  | (y, v) :: rest ->
+       if n = y then v
+       else lookup n rest
+
 let rec eval (e:expr) (env: environment) : value =
   match e with
   | Val v -> v
+
+  | Id x -> lookup x env
 
   | Add (e1, e2) ->
      ( match eval e1 env, eval e2 env with
@@ -50,7 +59,72 @@ let rec eval (e:expr) (env: environment) : value =
        | _ -> raise (IncorrectType "Add")
      )
 
-  (* Remove this clause when you are finished implementing this function. *)
-  | _ -> raise (Failure "complete eval")
+  | Sub (e1, e2) ->
+    ( match eval e1 env, eval e2 env with
+      | Int v1, Int v2 -> Int (v1 - v2)
+      | _ -> raise (IncorrectType "Sub")
+     )
 
+  
+  | Mul (e1, e2) ->
+      ( match eval e1 env, eval e2 env with
+        | Int n1, Int n2 -> Int (n1 * n2)
+        | _ -> raise (IncorrectType "Mul")
+      )
 
+  | Div (e1, e2) ->
+    let v1 = eval e1 env in
+    let v2 = eval e2 env in
+    ( match v1, v2 with
+      | Int n1, Int 0 -> raise (DivisionByZero (Int n1))
+      | Int n1, Int n2 -> Int (n1 / n2)
+      | _ -> raise (IncorrectType "Div")
+    )
+
+  | Neg e1 ->
+      ( match eval e1 env with
+        | Int n -> Int (-n)
+        | _ -> raise (IncorrectType "Neg")
+      )
+
+  | Lt (e1, e2) ->
+      ( match eval e1 env, eval e2 env with
+        | Int n1, Int n2 -> Bool (n1 < n2)
+        | _ -> raise (IncorrectType "Lt")
+      )
+
+  | Gt (e1, e2) ->
+      ( match eval e1 env, eval e2 env with
+        | Int n1, Int n2 -> Bool (n1 > n2)
+        | _ -> raise (IncorrectType "Gt")
+      )
+
+  | Eq (e1, e2) ->
+      ( match eval e1 env, eval e2 env with
+        | Int n1, Int n2 -> Bool (n1 = n2)
+        | Bool b1, Bool b2 -> Bool (b1 = b2)
+        | _ -> raise (IncorrectType "Eq")
+      )
+
+  | And (e1, e2) ->
+      ( match eval e1 env, eval e2 env with
+        | Bool b1, Bool b2 -> Bool (b1 && b2)
+        | _ -> raise (IncorrectType "And")
+      )
+
+  | Or (e1, e2) ->
+      ( match eval e1 env, eval e2 env with
+        | Bool b1, Bool b2 -> Bool (b1 || b2)
+        | _ -> raise (IncorrectType "Or")
+      )
+
+  | Not e1 ->
+      ( match eval e1 env with
+        | Bool b -> Bool (not b)
+        | _ -> raise (IncorrectType "Not")
+      )
+
+  | Let (x, e1, e2) ->
+      let v1 = eval e1 env in
+      let new_env = (x, v1) :: env in
+      eval e2 new_env
